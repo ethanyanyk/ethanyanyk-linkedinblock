@@ -1,0 +1,86 @@
+/* Nav: Reels only.
+   The Explore link is deliberately NOT hidden: in Instagram's sidebar the
+   magnifier labelled "Search" is itself an a[href="/explore/"], so hiding it
+   took search away with it. Reels on the explore page are removed per-tile
+   by hideExploreReels() instead. */
+html.cf-active a[href="/reels/"] {
+  display: none !important;
+}
+
+/* The explore landing page: the whole recommendation grid goes, photos
+   included. The search bar lives in the same <main>, so the rule hides every
+   block that holds post or reel links but not the search input; the
+   outermost such block takes the grid with it. Pure CSS, so nothing paints
+   before it applies. Search results (/explore/search/...) are not affected
+   and keep the per-tile reel filter below. */
+html.cf-explore-home main div:has(a[href*="/p/"], a[href*="/reel/"]):not(:has(input)) {
+  display: none !important;
+}
+
+/* Reel tiles in the explore / search grid. */
+html.cf-active [data-cf-reel-tile] {
+  display: none !important;
+}
+
+/* The grid's rows are separate 3-column grids, so a hidden tile left a hole
+   in its row. flattenGrid() dissolves the rows and makes their parent the
+   grid, so the remaining tiles reflow with no gaps. Values are read off the
+   live grid by content.js. Explicit placements are cleared so nothing pins a
+   tile to a now-empty slot. */
+html.cf-active [data-cf-grid] {
+  display: grid !important;
+  grid-template-columns: repeat(var(--cf-cols, 3), minmax(0, 1fr));
+  gap: var(--cf-gap, 1px);
+}
+html.cf-active [data-cf-grid] > [data-cf-row] {
+  display: contents !important;
+}
+html.cf-active [data-cf-grid] > :not([data-cf-row]) {
+  grid-column: 1 / -1;
+}
+html.cf-active [data-cf-grid] > [data-cf-row] > * {
+  aspect-ratio: var(--cf-tile-ratio, 3 / 4);
+  grid-row: auto !important;
+  grid-column: auto !important;
+  min-width: 0;
+}
+
+/* The "caught up" divider and everything past it. Separate attribute from the
+   per-post filter so the two can't overwrite each other. */
+html.cf-active [data-cf-tail] {
+  display: none !important;
+}
+
+/* Once the feed has ended, its bottom padding (Instagram's fetch trigger)
+   goes. A stylesheet !important rule beats the inline value Instagram keeps
+   rewriting, so there is no back-and-forth to make the footer bounce. */
+html.cf-ended [data-cf-feedbox] {
+  padding-bottom: 0 !important;
+}
+
+/* Ads in the feed, and the related-posts grid on permalinks. */
+html.cf-active [data-cf-hidden="true"] {
+  display: none !important;
+}
+
+/* The infinite-scroll spinner. It lives OUTSIDE the feed container (its
+   chain is svg > divs > MAIN > SECTION), so hiding siblings after the
+   "caught up" divider never reached it. React also re-creates the node, so
+   a one-shot JS hide gets orphaned on the next render — it has to be a
+   standing CSS rule. The :has() rule takes the wrapper too, otherwise its
+   empty box leaves ~88px of dead space. Scoped to the feed so loading
+   indicators elsewhere in Instagram still work. */
+html.cf-ended div:has(> svg[aria-label="Loading..."]),
+html.cf-ended div:has(> svg[aria-label="Loading"]) {
+  display: none !important;
+}
+html.cf-ended svg[aria-label="Loading..."],
+html.cf-ended svg[aria-label="Loading"] {
+  display: none !important;
+}
+
+/* Story rings are <canvas> elements drawn behind the avatar, so
+   grayscaling them desaturates the ring without touching the photo. */
+html.cf-gray canvas {
+  filter: grayscale(1) !important;
+}

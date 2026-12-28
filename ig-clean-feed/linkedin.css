@@ -1,0 +1,60 @@
+/* Classes on <html> are set by linkedin.js at document_start:
+     li-active        the extension is on
+     li-feed-blocked  the feed block is locked and this is a feed page
+   data-li-box marks a whole module, found by linkedin.js from the links in it. */
+
+/* Notifications in the top nav. The <li> goes, so the badge goes with it. */
+html.li-active nav li:has(> a[href*="/notifications/"]) {
+  display: none !important;
+}
+
+/* Games. The id is the module in the feed's right column. */
+html.li-active #feedRightNavGamesComponentRef,
+html.li-active a[href*="linkedin.com/games/"],
+html.li-active a[href^="/games/"] {
+  display: none !important;
+}
+
+/* LinkedIn News. Only in sidebars, so a news link in a post or a message
+   still works. */
+html.li-active aside a[href*="linkedin.com/news/"],
+html.li-active aside a[href^="/news/"] {
+  display: none !important;
+}
+
+/* Premium. The nav button has no href; its icon id is the only stable mark.
+   Limited to the header because the same icon could be a member's badge
+   elsewhere. */
+html.li-active a[href*="linkedin.com/premium/"],
+html.li-active a[href^="/premium/"],
+html.li-active header [role="button"]:has(svg[id^="premium-chip"]) {
+  display: none !important;
+}
+
+/* Ad slots. */
+html.li-active iframe[title="advertisement"] {
+  display: none !important;
+}
+
+html.li-active [data-li-box] {
+  display: none !important;
+}
+
+/* The main feed: every item in the list except the one holding "Start a
+   post". The list's lazy-load placeholders and its bottom sentinel are items
+   too. Hidden, they have no box, so they never scroll into view and never
+   ask for more posts. */
+html.li-feed-blocked :is(
+  [data-testid="mainFeed"],
+  [data-sdui-screen*=".flagshipnav.feed."] [data-component-type="LazyColumn"]
+) > :not(:has([aria-label="Start a post"])) {
+  display: none !important;
+}
+html.li-feed-blocked [data-testid="mainFeed"]::after {
+  content: "Feed blocked";
+  display: block;
+  padding: 48px 20px;
+  text-align: center;
+  font: 600 14px/1.6 -apple-system, "Helvetica Neue", Arial, sans-serif;
+  color: #8e8e8e;
+}
