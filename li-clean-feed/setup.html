@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Set up your authenticator</title>
+<style>
+  :root {
+    --ink: #1a1a1a; --paper: #faf9f7; --line: #e4e2dd;
+    --accent: #3a5a40; --muted: #8a8a8a; --error: #a33a3a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #ececec; --paper: #141414; --line: #2c2c2c;
+      --accent: #7fa987; --muted: #8a8a8a; --error: #d98b8b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink);
+    font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+    display: flex; justify-content: center; padding: 40px 24px;
+  }
+  .card { width: 100%; max-width: 420px; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0 0 6px; letter-spacing: -0.02em; }
+  .sub { font-size: 13.5px; color: var(--muted); margin: 0 0 28px; line-height: 1.5; }
+  .step { display: flex; gap: 12px; margin-bottom: 24px; }
+  .step[hidden] { display: none; }
+  .num {
+    flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
+    border: 1px solid var(--line); font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; margin-top: 1px;
+  }
+  .step-body { flex: 1; }
+  .step h2 { font-size: 13.5px; font-weight: 600; margin: 0 0 4px; }
+  .step p { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; line-height: 1.5; }
+  #qr { background: #fff; padding: 12px; border-radius: 10px; display: inline-block; line-height: 0; }
+  #qr img { display: block; width: 180px; height: 180px; image-rendering: pixelated; }
+  .secret {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 12px; letter-spacing: 0.08em; word-break: break-all;
+    background: rgba(128,128,128,0.09); padding: 10px 12px; border-radius: 8px;
+    border: 1px solid var(--line); line-height: 1.6;
+  }
+  .code-input {
+    width: 100%; font-size: 20px; font-weight: 600; letter-spacing: 0.3em;
+    text-align: center; padding: 12px; border: 1px solid var(--line);
+    border-radius: 10px; background: transparent; color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .code-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button {
+    width: 100%; padding: 12px; border-radius: 10px; margin-top: 10px;
+    border: 1px solid var(--accent); background: var(--accent); color: #fff;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .msg { font-size: 12.5px; margin-top: 12px; min-height: 18px; color: var(--muted); }
+  .msg.error { color: var(--error); }
+  .msg.good { color: var(--accent); font-weight: 600; }
+  .warn {
+    font-size: 12px; line-height: 1.55; color: var(--muted);
+    border-left: 2px solid var(--line); padding-left: 12px; margin-top: 28px;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Set up your authenticator</h1>
+    <p class="sub">Links an authenticator app to LinkedIn Clean Feed. After this, turning off the feed block or the extension needs a code from it.</p>
+
+    <!-- Shown only when an authenticator is already set up. Replacing it
+         needs a code from the old one, or a new secret would be a way
+         around everything the old one guards. -->
+    <div class="step" id="replaceStep" hidden>
+      <div class="num">!</div>
+      <div class="step-body">
+        <h2>You already have an authenticator</h2>
+        <p>Replacing it needs a current code from the one you set up before.</p>
+        <input id="currentCode" class="code-input" inputmode="numeric" maxlength="6"
+               placeholder="000000" aria-label="Current six digit code">
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">1</div>
+      <div class="step-body">
+        <h2>Scan this with your authenticator</h2>
+        <p>Google Authenticator, 1Password, Authy — any of them.</p>
+        <div id="qr"></div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">2</div>
+      <div class="step-body">
+        <h2>Or enter the key by hand</h2>
+        <p>Save this somewhere safe. It's the only way to get codes again if you lose the app.</p>
+        <div id="secret" class="secret"></div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">3</div>
+      <div class="step-body">
+        <h2>Confirm it works</h2>
+        <p>Type the current six-digit code. Nothing is saved until this matches.</p>
+        <input id="code" class="code-input" inputmode="numeric" maxlength="6"
+               placeholder="000000" aria-label="Six digit code">
+        <button id="confirm">Confirm and save</button>
+        <div id="msg" class="msg"></div>
+      </div>
+    </div>
+
+    <p class="warn">Lose the authenticator and the only way out is removing the extension at <strong>chrome://extensions</strong>. That's true of any browser block — it's friction, not a cage.</p>
+  </div>
+  <script src="setup.js" type="module"></script>
+</body>
+</html>
