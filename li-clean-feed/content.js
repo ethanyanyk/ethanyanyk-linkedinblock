@@ -1,7 +1,7 @@
 (() => {
   // Until storage answers, assume everything is on. A wrong guess hides the
   // feed for a few ms; the opposite guess would flash it.
-  let cfg = { liEnabled: true, liBlockFeed: true, liUnlockUntil: 0 };
+  const cfg = { liEnabled: true, liBlockFeed: true, liUnlockUntil: 0 };
 
   // /feed/ and its tabs, but not a single post at /feed/update/<urn>/.
   const isFeed = () => /^\/feed(\/(?!update\/)[^/]*)?\/?$/.test(location.pathname);
@@ -43,7 +43,7 @@
   const GAMES = /^(linkedin )?(puzzle )?games|^today[’']s (puzzle|game)/i;
 
   // Each rule: which elements anchor a module, and what to hide for one.
-  // box() may return null for "not this one".
+  // box() may return null for "not this one". when() limits a rule to a route.
   const RULES = [
     {
       sel: 'a[href*="linkedin.com/premium/"],a[href^="/premium/"]',
@@ -70,9 +70,10 @@
     {
       // My Network's Promoted section: from its label up to the smallest
       // ancestor that also holds a link or an ad frame.
+      when: isNetwork,
       sel: 'h2,h3,p,span',
       box: el => {
-        if (!isNetwork() || el.childElementCount || el.textContent.trim() !== 'Promoted') return null;
+        if (el.childElementCount || el.textContent.trim() !== 'Promoted') return null;
         for (let p = el.parentElement; p && !p.matches(PAGE_PART); p = p.parentElement) {
           if (p.querySelector('a[href],iframe')) return collapse(p);
         }
@@ -87,6 +88,7 @@
   // Cost is proportional to `root`, which is a freshly inserted subtree.
   function scan(root) {
     for (const rule of RULES) {
+      if (rule.when && !rule.when()) continue;
       if (root.matches(rule.sel)) check(root, rule);
       root.querySelectorAll(rule.sel).forEach(el => check(el, rule));
     }
@@ -106,7 +108,8 @@
   function revalidate() {
     const next = new Set();
     for (const [el, rule] of anchors) {
-      const box = el.isConnected && el.matches(rule.sel) && rule.box(el);
+      const box = el.isConnected && (!rule.when || rule.when()) &&
+        el.matches(rule.sel) && rule.box(el);
       if (box) next.add(box);
       else anchors.delete(el);
     }
@@ -133,15 +136,20 @@
     applyClasses();
     // The Promoted rule depends on the route, and content can arrive before
     // the URL changes.
+    rescan();
+  }
+
+  function rescan() {
+    if (!cfg.liEnabled) return;
     if (document.body) scan(document.body);
     scheduleSweep();
   }
 
   function onMutations(mutations) {
     checkNav();
+    if (!cfg.liEnabled) return;
     // Synchronous: this is a microtask before paint, so a module is hidden in
-    // the frame it was inserted. Marks are kept while the extension is off
-    // (hide.css ignores them), so turning it back on needs no rescan.
+    // the frame it was inserted.
     for (const m of mutations) {
       for (const node of m.addedNodes) if (node.nodeType === 1) scan(node);
     }
@@ -149,8 +157,11 @@
   }
 
   function load(stored) {
+    const wasOn = cfg.liEnabled;
     Object.assign(cfg, stored);
     applyClasses();
+    // Nothing is scanned while the extension is off, so catch up.
+    if (!wasOn) rescan();
   }
 
   // Everything starts at document_start; none of it waits for the DOM.

@@ -49,6 +49,14 @@ const fail = error => ({ ok: false, error });
 const BAD_CODE = 'That code is not valid.';
 const NO_SECRET = 'No authenticator set up yet.';
 
+async function openFeed(msg, s, change) {
+  if (!s.liTotpSecret) return fail(NO_SECRET);
+  if (!(await verifyCode(s.liTotpSecret, msg.code || ''))) return fail(BAD_CODE);
+  await set(change());
+  await reconcile();
+  return { ok: true };
+}
+
 // Turning things ON is free. Every way OFF needs a current code.
 const handlers = {
   async liStatus() {
@@ -81,21 +89,11 @@ const handlers = {
     return { ok: true };
   },
 
-  async liUnlock(msg, s) {
-    if (!s.liTotpSecret) return fail(NO_SECRET);
-    if (!(await verifyCode(s.liTotpSecret, msg.code || ''))) return fail(BAD_CODE);
-    await set({ liUnlockUntil: Date.now() + UNLOCK_MINUTES * 60 * 1000 });
-    await reconcile();
-    return { ok: true };
-  },
+  liUnlock: (msg, s) => openFeed(msg, s, () =>
+    ({ liUnlockUntil: Date.now() + UNLOCK_MINUTES * 60 * 1000 })),
 
-  async liUnblock(msg, s) {
-    if (!s.liTotpSecret) return fail(NO_SECRET);
-    if (!(await verifyCode(s.liTotpSecret, msg.code || ''))) return fail(BAD_CODE);
-    await set({ liBlockFeed: false, liUnlockUntil: 0 });
-    await reconcile();
-    return { ok: true };
-  },
+  liUnblock: (msg, s) => openFeed(msg, s, () =>
+    ({ liBlockFeed: false, liUnlockUntil: 0 })),
 
   // Replacing a secret needs a code from the current one. Otherwise the
   // bypass is: swap in a secret you hold, then use it to turn things off.
